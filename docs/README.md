@@ -2,6 +2,15 @@
 
 Four **pillar documents** cover command-line work, networking, software engineering, and databases. Each file has its **own table of contents**—scroll or use in-file anchor links.
 
+## How sections are structured
+
+Most pillar sections use a **two-layer** layout:
+
+1. **Quick reference** up front (a table or short list you can skim).
+2. **Deeper content below** in normal headings and prose (`####` subsections, bullets, examples)—that is where “what does this do, when do I use it, what goes wrong?” usually lives.
+
+Conceptual topics may skip the table and go straight to explanation; dense end-of-file cheatsheets may stay reference-first with a short intro. Cross-links between pillars replace duplicating long topics (for example TLS in **servers**, secrets in **command-line**).
+
 ## Pillar index
 
 | Pillar | File | What is inside |

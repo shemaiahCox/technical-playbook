@@ -103,6 +103,13 @@ class OrderService(Clock clock) { ... }  // test injects FixedClock
 | **Functional** | Immutability, pure functions, higher-order fns | Easier reasoning about data flow |
 | **Declarative** | Describe *what*, not *how* | SQL, many DSLs |
 
+#### Paradigms (going deeper)
+
+- **Imperative** — You write **steps** that change program state (`loop`, assignments). Easy to follow for straight-line scripts; shared mutable state can get hard to test.
+- **Object-oriented** — **Encapsulation** hides invariants; **polymorphism** lets you substitute implementations. Fits domain nouns; watch for **god objects** and deep inheritance trees.
+- **Functional** — Prefer **immutable** data and **pure** functions; higher-order functions (`map`, `filter`) compose pipelines. Easier reasoning in parallel; real apps still need side effects at the edges.
+- **Declarative** — You state **desired outcome**; the engine decides steps (**SQL**, Terraform-style config, many UI frameworks’ templates). Debugging is “why didn’t the engine pick the plan I expected?”
+
 **Intermediate:** Most production systems are **multi-paradigm** (e.g. FP + OOP in modern languages).
 
 ---
@@ -144,6 +151,14 @@ flowchart TB
 | **Event-driven** | Loose coupling; **eventual consistency** and idempotency matter |
 | **CQRS** | Different read/write models; pairs with event sourcing in some systems |
 | **Microservices** | Independent deploy; **distributed complexity** (network, observability) |
+
+#### Architectural styles (going deeper)
+
+- **Layered / N-tier** — Clear separation (presentation / business / data) but can become **anemic domain** if “real” rules leak into stored procedures or the UI.
+- **Hexagonal / ports-adapters** — **Domain** stays free of HTTP/ORM details; adapters translate. Strong fit for testability and swapping infrastructure.
+- **Event-driven** — **Loose coupling** via messages; you trade simplicity for **ordering**, **duplicates**, and **eventual consistency**—design idempotent consumers.
+- **CQRS** — Splits **commands** (writes) from **queries** (reads); read models can be optimized separately. Often paired with events; avoid overkill for simple CRUD.
+- **Microservices** — **Independent deploy** and scaling; cost is **network latency**, **distributed transactions**, and **operational** load—need observability and clear boundaries.
 
 **Intermediate:** **Modular monolith** first is a valid default—extract services when boundaries are clear.
 
@@ -195,6 +210,12 @@ flowchart TB
 | **gRPC** | HTTP/2, protobuf, strong typing; common **service-to-service** |
 | **Webhooks** | Server pushes to your URL—verify **signatures**, handle **retries** idempotently |
 
+#### GraphQL, gRPC, webhooks (going deeper)
+
+- **GraphQL** — Clients request exactly the fields they need; the cost is **resolver** performance and **N+1** database access unless you batch/dataloader. Schema evolution and auth live in the graph layer.
+- **gRPC** — **Protobuf** contracts, HTTP/2, strong typing—excellent **service-to-service** on internal networks; browsers need a gateway (gRPC-Web) for typical web apps.
+- **Webhooks** — Outbound HTTP callbacks; treat every delivery as **at-least-once**—verify **HMAC signatures**, respond quickly (queue work), and make handlers **idempotent** on event IDs.
+
 **Optional:** **SSE** for one-way server streams; **WebSockets** for bidirectional—see [Servers and networking](servers-and-networking.md).
 
 ---
@@ -213,6 +234,12 @@ flowchart TB
 **Pyramid:** Many **unit** tests (fast, narrow), fewer **integration** (DB, HTTP), few **E2E** (slow, brittle if overused).
 
 **Test doubles:** **Fake** working implementation; **stub** canned answers; **mock** asserts calls.
+
+#### Testing layers (going deeper)
+
+- **Unit** — One module or function, **no** real DB/network; failures pinpoint logic bugs quickly—mock only when necessary (over-mocking couples tests to implementation).
+- **Integration** — Real **DB**, queue, or HTTP to a test container; catches SQL, migrations, and wiring issues—slower but closer to production.
+- **E2E** — Full stack through UI or public API; highest confidence, slowest and **flakiest**—reserve for critical paths and smoke suites.
 
 **Intermediate:** **Flaky tests** erode trust—quarantine, fix or delete.
 
@@ -251,6 +278,12 @@ flowchart TB
 | **Logs** | Discrete events, debugging narratives |
 | **Metrics** | Rates, histograms, SLIs (request latency percentiles) |
 | **Traces** | Latency across services—**distributed tracing** IDs |
+
+#### Observability signals (going deeper)
+
+- **Logs** — Human-readable **events** with timestamps; best for “what happened to this request ID?” when fields are structured (**JSON**) and levels are used consistently.
+- **Metrics** — Cheap **aggregates** (rates, percentiles, counters); ideal for dashboards and alerting—**cardinality** explosion (unique label per user) breaks many systems.
+- **Traces** — **Spans** linked across services show where latency hides; requires **instrumentation** (OpenTelemetry) and sampling at scale.
 
 **SLI / SLO / SLA:** SLI = measurement; **SLO** = internal target; **SLA** = customer-facing promise with consequences.
 

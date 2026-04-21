@@ -89,6 +89,12 @@ PowerShell: `Test-NetConnection example.com -Port 443`.
 | AAAA | Hostname → IPv6 |
 | CNAME | Alias to another name |
 
+#### DNS record types (going deeper)
+
+- **A** — Points a hostname to an **IPv4** address. What clients use most often for “connect to this name.”
+- **AAAA** — Same as **A** but for **IPv6**. Many stacks try AAAA first when IPv6 is available; missing AAAA is fine if you only serve IPv4.
+- **CNAME** — **Canonical name**: this hostname is an **alias** of another name; the resolver continues with the target. You cannot set arbitrary data “at” a CNAME in the same way as an A record; **apex** domains often need **ALIAS/ANAME** at DNS providers instead of a plain CNAME.
+
 **Resolution order (simplified):** stub resolver → recursive resolver → authority chain from root → TLD → zone.
 
 **Example:**
@@ -112,12 +118,27 @@ dig +short A example.com
 | PUT / PATCH | Replace / partial update |
 | DELETE | Delete |
 
+#### HTTP methods (going deeper)
+
+- **GET** — Fetch a representation; should be **safe** (no server-side side effects) and is often **cacheable**. Browsers prefetch links; APIs use GET for reads.
+- **POST** — Submit data or trigger an action; **not assumed idempotent**—retries may duplicate work unless the API uses idempotency keys.
+- **PUT** — Replace a resource at a known URI; repeating the same body is often treated as idempotent “make it look like this.”
+- **PATCH** — Partial update; semantics vary by API (JSON Merge Patch vs JSON Patch, etc.).
+- **DELETE** — Remove a resource; idempotency expectations differ by API (second delete may be 404 or 204).
+
 | Code range | Meaning |
 |------------|---------|
 | 2xx | Success |
 | 3xx | Redirection |
 | 4xx | Client error |
 | 5xx | Server error |
+
+#### HTTP status families (going deeper)
+
+- **2xx** — Success: **200** generic OK, **201** created, **204** no body. Cache and client libraries treat these as “request understood and accepted.”
+- **3xx** — Redirection: client should retry elsewhere (**301** permanent, **302/307/308** temporary or method-preserving variants—details matter for POST).
+- **4xx** — Client fault: **400** bad request, **401** unauthenticated, **403** forbidden, **404** not found, **429** rate limited—fix request, credentials, or backoff.
+- **5xx** — Server fault: **500** unexpected error, **502/503/504** often from gateways or overload—retry with backoff may help; fix is usually server-side.
 
 ```mermaid
 sequenceDiagram

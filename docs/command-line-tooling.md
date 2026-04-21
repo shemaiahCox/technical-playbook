@@ -64,6 +64,29 @@ flowchart LR
 
 **Watch for:** wrong directory (`cwd`), detached HEAD, diverged branch, missing remote.
 
+#### Clone
+
+- **`git clone <url>`** — Copies the remote repository into a new directory (often named after the repo), sets `origin`, and checks out the default branch. Use SSH or HTTPS depending on how your host authenticates.
+- **`cd <repo>`** — Enter that directory so every later command runs in the project root (where `.git` lives).
+
+#### Current branch / sync
+
+- **`git status`** — Shows staged/unstaged changes, untracked files, and whether you are ahead/behind the tracked remote branch.
+- **`git branch -vv`** — Lists local branches with upstream tracking (`origin/...`) and ahead/behind hints.
+- **`git fetch`** — Downloads new commits from the remote **without** changing your working tree; safest way to refresh your view of `origin/*`.
+- **`git pull`** — Typically `fetch` plus merge (or rebase, if configured) into the **current** branch—use when you intend to update that branch to match the remote.
+
+**Order:** `status` / `branch -vv` → `fetch` → inspect → then `pull` or merge/rebase deliberately. Full workflow, conflicts, and recovery: [Git: workflow and troubleshooting](#git-workflow-and-troubleshooting).
+
+#### Inspect repo
+
+- **`ls`** (Unix) or **`Get-ChildItem`** (PowerShell; `dir` / `ls` often work) — See top-level layout (`README`, `package.json`, `src`, etc.).
+- **`git log -5 --oneline`** — Last five commits in one line each; confirms you are on the expected history before you change things.
+
+#### Submodules (if the repo uses them)
+
+- **`git submodule update --init --recursive`** — Initializes submodule metadata, clones missing submodule repos, checks out the commits pinned by the parent repo, and recurses into nested submodules. Run after `clone` or after pulling commits that move submodule pointers.
+
 ---
 
 ### 2. “What machine is this?” context checks
@@ -79,7 +102,34 @@ flowchart LR
 | Tool versions | `node -v`, `npm -v`, `python --version`, `docker --version`, `git --version` |
 | Where a tool resolves | `command -v node`, `Get-Command node` |
 
-**Watch for:** multiple installs of the same tool; **PATH order** picking the wrong binary (see [environment-and-path.md](#environment-variables-and-path)).
+**Watch for:** multiple installs of the same tool; **PATH order** picking the wrong binary (see [Environment variables and PATH](#environment-variables-and-path)).
+
+#### OS / kernel
+
+- **`uname -a`** (Unix) — Kernel name, host, architecture, and version string—sanity-check you are on Linux vs macOS and which release.
+- **`ver`** (Windows CMD) or **`[System.Environment]::OSVersion`** (PowerShell) — Windows build/version context for native tooling and paths.
+
+#### Shell
+
+- **`echo $SHELL`** — Default login shell on Unix (bash, zsh, fish, …).
+- **`$PSVersionTable`** (PowerShell) — PowerShell edition and version; matters for script syntax and modules.
+
+#### Architecture
+
+- **`uname -m`** — Machine hardware (e.g. `x86_64`, `arm64`). Important for prebuilt binaries and Docker images.
+- **`[Environment]::Is64BitOperatingSystem`** (PowerShell) — Quick 64-bit OS check on Windows.
+
+#### Current path
+
+- **`pwd`** / **`Get-Location`** — Confirm **cwd**; many failures are “run from wrong folder.”
+
+#### Tool versions
+
+- **`node -v`**, **`npm -v`**, **`python --version`**, **`docker --version`**, **`git --version`** — Compare to README, `.nvmrc`, `engines`, CI images, and `Dockerfile` `FROM` lines.
+
+#### Where a tool resolves
+
+- **`command -v node`** (Unix) / **`Get-Command node`** (PowerShell) — Which binary runs when you type the command; if the path is surprising, fix **PATH** or version managers (nvm, fnm, pyenv, etc.).
 
 ---
 
@@ -98,6 +148,36 @@ flowchart LR
 
 **Watch for:** lockfile present → prefer **`npm ci`** over **`npm install`** in CI; Python **venv** not activated; **wrong language version**.
 
+#### Node / JS
+
+- **`npm install`** — Resolves deps and writes/updates `node_modules`; may update lockfile depending on npm version and flags.
+- **`npm ci`** — Clean install from lockfile—preferred in **CI** and reproducible builds when `package-lock.json` (or equivalent) is committed.
+- **`pnpm install`** / **`yarn`** — Alternate package managers; respect the lockfile the repo uses (`pnpm-lock.yaml`, `yarn.lock`).
+
+More patterns: [Package managers and language ecosystems](#package-managers-and-language-ecosystems).
+
+#### Python
+
+- **`python -m venv .venv`** — Creates an isolated environment; **activate** it before `pip install` so deps do not land in the global interpreter.
+- **`pip install -r requirements.txt`** — Installs pinned deps from a flat list.
+- **`pip install -e .`** — Editable install of the current package (common in libraries and apps with `pyproject.toml`).
+
+#### PHP
+
+- **`composer install`** — Installs PHP deps from `composer.lock` when present (deterministic); without lock, resolves from `composer.json`.
+
+#### Rust
+
+- **`cargo build`** — Fetches crates per `Cargo.toml`/`Cargo.lock` and builds; use **`cargo build --release`** for optimized binaries.
+
+#### .NET
+
+- **`dotnet restore`** — Restores NuGet packages; **`dotnet build`** compiles—many repos document a single `dotnet build` that implies restore.
+
+#### Go
+
+- **`go mod download`** — Fetches modules; **`go build ./...`** builds packages and surfaces compile errors across the module.
+
 ---
 
 ### 4. Environment and configuration
@@ -111,6 +191,18 @@ flowchart LR
 | PATH prepend (session) | `export PATH=...` (bash), `$env:PATH = ...` (PS) |
 
 **Watch for:** missing `DATABASE_URL`, wrong `NODE_ENV`, feature flags only documented in README.
+
+#### Example env file
+
+- Copy **`.env.example`** → **`.env`** (or follow README) and fill secrets locally. Never commit real secrets; rotate anything that leaked.
+
+#### Show env (filtered)
+
+- **`printenv`** / **`Get-ChildItem Env:`** — Inspect variables the shell will pass to child processes. Prefer redacting or filtering when pasting logs.
+
+#### PATH prepend (session)
+
+- **`export PATH=...`** (bash) / **`$env:PATH = ...`** (PowerShell) — Session-only fix to pick a specific toolchain first; persistent fixes belong in shell profile or system PATH ([Environment variables and PATH](#environment-variables-and-path)).
 
 ---
 
@@ -127,6 +219,22 @@ flowchart LR
 
 **Watch for:** first error in log (often root cause), **out-of-memory** in CI, **wrong Node** for native addons.
 
+#### Scripted build
+
+- **`npm run build`**, **`pnpm run build`**, **`yarn build`** — Project-defined compile/bundle step; exact behavior lives in `package.json` scripts.
+
+#### Monorepo
+
+- **`pnpm -r build`**, **`nx build`**, **`turbo run build`** — Build many packages; which command is canonical is repo-specific (check root README/CI).
+
+#### Native
+
+- **`make`**, **`cmake --build`**, **`meson compile`**, **`cargo build --release`** — Native/compiled stacks; ensure toolchain (compiler, SDK) matches docs.
+
+#### Transpile only
+
+- **`tsc`**, **`esbuild`**, **`swc`** — Often invoked inside npm scripts; running them directly is useful when isolating type or transform errors.
+
 ---
 
 ### 6. Tests, lint, typecheck (quality gates)
@@ -140,6 +248,18 @@ flowchart LR
 | Types | `npm run typecheck`, `tsc --noEmit`, `mypy`, `pyright` |
 
 **Verbose / debug flags:** `npm test -- --verbose`, `pytest -vv`, `cargo test -- --nocapture`.
+
+#### Tests
+
+- **`npm test`**, **`pytest`**, **`cargo test`**, **`dotnet test`**, **`go test ./...`** — Run the project’s test suite; pass **verbose** flags through when output is truncated (`npm test -- --verbose`, etc.).
+
+#### Lint
+
+- **`npm run lint`**, **`ruff check`**, **`eslint`**, **`cargo clippy`** — Style and bug-finding rules; fix or suppress per team standards.
+
+#### Types
+
+- **`npm run typecheck`**, **`tsc --noEmit`**, **`mypy`**, **`pyright`** — Static analysis without emitting build artifacts (`--noEmit` keeps checks separate from bundling).
 
 ---
 
@@ -156,6 +276,22 @@ flowchart LR
 
 **Watch for:** port already in use → find process (`ss -lntp`, `Get-NetTCPConnection`, etc.).
 
+#### Dev server
+
+- **`npm run dev`**, **`pnpm dev`**, **`vite`**, **`next dev`** — Hot-reload development entry points; read `package.json` for the canonical script name.
+
+#### Single file
+
+- **`node script.js`**, **`python main.py`** — Quick runs without a full server; confirm interpreter version matches the project.
+
+#### Containers
+
+- **`docker compose up --build`**, **`docker run ...`** — Reproducible environment; logs often explain “works on my machine” gaps. More: [Extras: SSH, jq, processes, disks, Docker CLI, security](#extras-ssh-jq-processes-disks-docker-cli-security).
+
+#### Background
+
+- **`nohup ... &`** (Unix) — Keeps a process running after disconnect; **Windows** usually uses Services or Task Scheduler for long-lived tasks ([Scheduling](#scheduling-cron-linuxmacos-servers-and-windows-task-scheduler)).
+
 ---
 
 ### 8. Troubleshooting commands agents reach for first
@@ -171,6 +307,8 @@ These do not “fix” everything—they **narrow** the problem.
 | curl API | `curl -v` or `curl -i` |
 | Build steps | add `--verbose` / `--debug` per tool (`cargo build -vv`, etc.) |
 
+**Going deeper:** npm passes args after `--` to the underlying script; `npm_config_*` env vars can set log level without editing files. `curl -v` shows DNS, TLS, and headers—use `-i` when you only need response headers plus body. For native builds, the first failing command’s **full** log (not the summary line) usually names the missing library or flag.
+
 #### B. “What failed?” logs
 
 | Situation | Command / location |
@@ -179,6 +317,8 @@ These do not “fix” everything—they **narrow** the problem.
 | Container | `docker logs -f <name>`, `docker compose logs -f` |
 | Systemd (Linux) | `journalctl -u service -e` |
 | Recent file | `tail -n 200 app.log` |
+
+**Going deeper:** `git diff` shows *uncommitted* drift; pair with `git log -1` if the failure was right after a pull. `docker compose logs -f` aggregates services—add the service name to reduce noise. `journalctl -u <unit> -e` jumps to the end of systemd logs; `-n 200` caps line count. `tail -f`/`Get-Content -Wait` for live logs when reproducing.
 
 #### C. Resource and permission errors
 
@@ -189,6 +329,8 @@ These do not “fix” everything—they **narrow** the problem.
 | Disk full | `df -h`, `Get-PSDrive` |
 | OOM / killed | `dmesg` / host logs, CI job memory limits |
 
+**Going deeper:** **EACCES** on install often means the target directory is not writable by your user (global npm without prefix, or system Python). **Port in use:** find the PID, then stop that process or change your app’s port. **Disk full:** clean package caches and old artifacts before blaming the compiler. **OOM in CI:** raise memory limit or reduce parallelism (`NODE_OPTIONS=--max-old-space-size`, `cargo build -j 1`).
+
 #### D. Network and TLS
 
 | Symptom | Checks |
@@ -196,6 +338,8 @@ These do not “fix” everything—they **narrow** the problem.
 | TLS / proxy | `curl -v`, verify `HTTP(S)_PROXY`, corporate CA |
 | DNS | `dig`, `nslookup` |
 | Registry | `npm ping`, `docker pull hello-world` |
+
+**Going deeper:** `curl -v` reveals **proxy** env vars and **TLS** trust issues (corporate MITM needs the right CA). `dig +trace` helps when stale answers are suspected; compare to a public resolver. `npm ping` / `docker pull hello-world` isolate **registry reachability** vs your app code.
 
 #### E. Git recovery (agent-safe habits)
 
@@ -206,6 +350,8 @@ These do not “fix” everything—they **narrow** the problem.
 | Undo last commit (keep changes) | `git reset --soft HEAD~1` |
 
 Avoid **`git push --force`** unless you understand shared-branch rules; prefer `git push --force-with-lease`.
+
+**Going deeper:** **`git reflog`** is the first tool when you “lost” a commit locally—it shows where `HEAD` moved; you can `git checkout` or `git cherry-pick` from a reflog entry. **`git merge --abort`** / **`git rebase --abort`** backs out of a conflicted operation when you have not pushed the result. For anything stranger (auth, remote, history cleanup), use [Git: workflow and troubleshooting](#git-workflow-and-troubleshooting).
 
 ---
 
@@ -2145,6 +2291,8 @@ zip -r archive.zip dir/
 ## Dense command reference (cheatsheet)
 
 Portable reminders. Prefer `man`, `tldr`, and `--help` on your machine for exact flags.
+
+This section is **reference-first**: tables list equivalents and common flags; **explanations and safety context** live in the linked sections above (streams, shells, Git, packages, Docker, etc.)—same **two-layer** idea as the rest of the playbook.
 
 For **how these commands fit agent-style setup and troubleshooting** (clone → install → build → debug), see [agent-setup-and-troubleshooting-commands.md](#agent-workflow-setup-and-troubleshooting-commands).
 

@@ -82,6 +82,12 @@ erDiagram
 | **2NF** | No partial dependency on part of a composite key |
 | **3NF** | No transitive dependency on non-key attributes |
 
+#### Normal forms (plain language)
+
+- **1NF** — Each column holds a **single atomic** value; no “list inside a cell” or repeating column groups. You can still have redundancy—1NF is about shape, not eliminating duplication.
+- **2NF** — When the primary key is **composite**, no non-key column should depend on **only part** of that key—only relevant for multi-column keys (e.g. order line: `qty` depends on the full `(order_id, product_id)` key, not `order_id` alone).
+- **3NF** — No non-key column should depend on **another** non-key column (no **transitive** dependency through a “middle” attribute). Classic fix: move `customer_city` off **Order** into **Customer** so city updates happen once.
+
 **Intermediate:** **Denormalize** for read hot paths (materialized views, counters)—**document the tradeoff**.
 
 **Advanced:** **BCNF** handles certain anomalies 3NF still allows—know the name in interviews.
@@ -108,6 +114,13 @@ erDiagram
 | **C**onsistency | Invariants preserved |
 | **I**solation | Concurrent txs see well-defined visibility |
 | **D**urability | Committed data survives crashes |
+
+#### ACID in practice
+
+- **Atomicity** — Either **all** statements in the transaction commit, or **none** do—no half-applied transfers. Implemented via logs and rollback.
+- **Consistency** — **Rules you care about** (constraints, triggers, foreign keys) hold when the transaction ends; the DB rejects or rolls back illegal states.
+- **Isolation** — Concurrent transactions each see a coherent story—**without** isolation you get dirty reads, lost updates, etc. Real engines offer **levels** with different cost and anomaly tradeoffs.
+- **Durability** — After **commit**, committed data survives **crash/power loss** (WAL/fsync policies matter for exact guarantees).
 
 **Isolation phenomena (names interviews expect):** **dirty read**, **non-repeatable read**, **phantom read**. **Levels:** Read uncommitted → read committed → repeatable read → serializable (names vary by engine).
 
@@ -156,6 +169,13 @@ erDiagram
 | **Wide-column** | Time-ordered big data—Cassandra |
 | **Graph** | Traversals, relationships as first-class |
 
+#### NoSQL families (going deeper)
+
+- **Document** — One **JSON-like** document per key; good when reads/writes are **document-shaped** and joins are rare. Watch **unbounded document growth** and **cross-document** consistency.
+- **Key-value** — O(1) get/put by key—**Redis** for cache, sessions, rate limits; not a substitute for complex queries without building secondary structures yourself.
+- **Wide-column** — Rows with **dynamic columns**, partition keys that define locality—**Cassandra**-style; strong for **high write** and time-series-ish patterns with clear partition design.
+- **Graph** — **Nodes and edges** as first-class; shines for **traversals** (friends-of-friends, fraud rings); operational and query complexity differs from relational joins.
+
 **Rule of thumb:** Start with **relational** when joins and constraints are core; choose **document** when schema varies per record and access patterns are document-shaped.
 
 ---
@@ -167,6 +187,12 @@ erDiagram
 | Pattern | Many small transactions | Heavy scans, aggregations |
 | Schema | Normalized | Often **star/snowflake** dimensional |
 | Engines | Postgres, SQL Server rowstore | Column stores, warehouses |
+
+#### OLTP vs OLAP (going deeper)
+
+- **OLTP** — **Many short** transactions: point lookups, inserts, updates—optimized for **row** storage, indexes, and low latency per operation (apps, order entry).
+- **OLAP** — **Heavy scans** and aggregations over large history—often **columnar** storage, partitioning, and pre-aggregates; not tuned for single-row interactive updates.
+- **Why it matters:** Running analytical **warehouse** queries on the **production OLTP** DB can starve transactional traffic—**ETL/ELT** into a separate store is the usual pattern.
 
 **ETL / ELT:** Extract → transform → load into warehouse (**ELT**: load raw then transform in-warehouse).
 

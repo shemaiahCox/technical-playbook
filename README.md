@@ -15,6 +15,8 @@ Study notes and cheat sheets for **command-line tooling**, **servers and network
 
 ## How to use this repo
 
+Sections generally put a **quick reference** (table or list) first, then **deeper explanation** under headings—see [How sections are structured](docs/README.md#how-sections-are-structured) in the docs hub.
+
 1. Open the pillar you need; use **Ctrl+F** or the **TOC** at the top of each file.
 2. Prefer **understanding** over memorizing isolated commands—each section explains *why* where it matters.
 3. When an **agent or script** proposes a command, validate shell, cwd, and whether the action is destructive or touches production.
