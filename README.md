@@ -15,6 +15,7 @@ Study notes and cheat sheets for CLI workflows, Git, shells, tooling, and build 
 | Topic | File |
 |--------|------|
 | **Agent setup & troubleshooting commands** | [docs/agent-setup-and-troubleshooting-commands.md](docs/agent-setup-and-troubleshooting-commands.md) |
+| **Stdin, stdout, stderr, pipes** (beginner-friendly + bash / PowerShell) | [docs/stdin-stdout-stderr-and-redirection.md](docs/stdin-stdout-stderr-and-redirection.md) |
 | Shells (Bash vs PowerShell), quoting, profiles | [docs/shells-bash-vs-powershell.md](docs/shells-bash-vs-powershell.md) |
 | Environment variables and `PATH` | [docs/environment-and-path.md](docs/environment-and-path.md) |
 | Git: workflow and troubleshooting | [docs/git-workflow-and-troubleshooting.md](docs/git-workflow-and-troubleshooting.md) |
@@ -31,11 +32,12 @@ Study notes and cheat sheets for CLI workflows, Git, shells, tooling, and build 
 ## Study order (suggested)
 
 1. **Agent setup/troubleshooting command map** (fast orientation to what “clone → install → build → test → debug” looks like).
-2. Shells + environment/`PATH` (everything else assumes you know *where* commands resolve).
-3. Permissions + editors (you will edit files and hit “access denied”).
-4. Git (version control for everything below).
-5. Package managers + compilers/transpilers (how code becomes runnable).
-6. Scheduling, `curl`, extras (operational skills).
+2. **Standard streams** ([stdin/stdout/stderr](docs/stdin-stdout-stderr-and-redirection.md)) so logs, pipes, and `2>&1` make sense.
+3. **Shells** + **environment / `PATH`** ([guide](docs/shells-bash-vs-powershell.md), [PATH](docs/environment-and-path.md))—*where* commands resolve and *where* output goes.
+4. Permissions + editors (you will edit files and hit “access denied”).
+5. Git (version control for everything below).
+6. Package managers + compilers/transpilers (how code becomes runnable).
+7. Scheduling, `curl`, extras (operational skills).
 
 ## Remote
 

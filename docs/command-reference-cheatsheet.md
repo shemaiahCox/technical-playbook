@@ -4,6 +4,24 @@ Portable reminders. Prefer `man`, `tldr`, and `--help` on your machine for exact
 
 For **how these commands fit agent-style setup and troubleshooting** (clone → install → build → debug), see [agent-setup-and-troubleshooting-commands.md](agent-setup-and-troubleshooting-commands.md).
 
+For **stdin / stdout / stderr** (what they are and why pipes exist), see [stdin-stdout-stderr-and-redirection.md](stdin-stdout-stderr-and-redirection.md).
+
+---
+
+## Navigation and files (Unix vs PowerShell)
+
+| Task | Bash / Git Bash / WSL | PowerShell |
+|------|------------------------|------------|
+| Print working directory | `pwd` | `pwd` / `Get-Location` |
+| List directory | `ls -la` | `Get-ChildItem` / `ls` / `dir` (aliases) |
+| Change dir | `cd`, `cd ~`, `cd ..` | `Set-Location`, `cd` |
+| Create dir | `mkdir -p a/b` | `New-Item -ItemType Directory -Path a\b -Force` |
+| Copy recursive | `cp -r src dst` | `Copy-Item -Recurse src dst` |
+| Move | `mv a b` | `Move-Item a b` |
+| Delete recursive | `rm -rf dir` | `Remove-Item -Recurse -Force dir` |
+| Read file | `cat f`, `less f` | `Get-Content f` |
+| Line count | `wc -l f` | `Get-Content f` piped to `Measure-Object -Line` (see shells doc) |
+
 ---
 
 ## Navigation and files (Unix)
@@ -25,15 +43,18 @@ For **how these commands fit agent-style setup and troubleshooting** (clone → 
 
 ---
 
-## Redirection (bash)
+## Redirection (bash) — read [stdin/stdout primer](stdin-stdout-stderr-and-redirection.md) first
 
 | Pattern | Effect |
 |---------|--------|
-| `cmd > file` | Overwrite stdout |
-| `cmd >> file` | Append stdout |
-| `cmd 2> err.log` | Redirect stderr |
-| `cmd &> all.log` | Both streams (bash) |
-| `cmd1 \| cmd2` | Pipe stdout → stdin |
+| `cmd > file` | Send **stdout** to file (overwrite) |
+| `cmd >> file` | Append **stdout** to file |
+| `cmd 2> err.log` | Send **stderr** only to file |
+| `cmd 2>&1` | Send stderr to same place as stdout (merge before a pipe or file) |
+| `cmd &> all.log` | Both stdout and stderr to one file (bash) |
+| `cmd1 \| cmd2` | **Pipe:** stdout of left becomes stdin of right |
+
+**PowerShell:** Same **`|`, `>`, `2>`** ideas for **native `.exe`** programs; cmdlets often use `Out-File` or `*` redirection in PowerShell 7+. See the streams doc.
 
 ---
 
@@ -52,14 +73,26 @@ For **how these commands fit agent-style setup and troubleshooting** (clone → 
 
 ---
 
-## PowerShell equivalents (selected)
+## Same tasks: bash vs PowerShell (selected)
 
-| Task | Example |
-|------|---------|
-| List | `Get-ChildItem` / `gci` / `dir` |
-| Read file | `Get-Content -Path file` |
-| Select string | `Select-String -Pattern "foo" -Path .\*.ps1` |
-| Where filter | `Get-Process \| Where-Object { $_.CPU -gt 5 }` |
+| Task | Bash | PowerShell |
+|------|------|------------|
+| List directory | `ls -la` | `Get-ChildItem` (`gci`, `dir`, `ls` aliases) |
+| Read full file | `cat file` | `Get-Content file` |
+| Search in files | `grep -r "foo" .` | `Select-String -Pattern "foo" -Path . -Recurse` |
+| Filter objects/lines | `grep`, `awk` | `Where-Object` |
+| Processes | `ps aux` | `Get-Process` |
+
+**Filter running processes by property (example):**
+
+```bash
+# bash: not one-liner with ps; often ps aux | grep
+ps aux | grep node
+```
+
+```powershell
+Get-Process | Where-Object { $_.ProcessName -like '*node*' }
+```
 
 ---
 

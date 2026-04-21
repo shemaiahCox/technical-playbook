@@ -1,8 +1,20 @@
 # Environment variables and PATH
 
+**Bash vs PowerShell:** Whenever this doc shows **bash** commands (`export`, `echo $PATH`), the **PowerShell** equivalent is in the same section or the table below so you can work from either shell on Windows.
+
+**Related:** [stdin, stdout, stderr](stdin-stdout-stderr-and-redirection.md) (how programs print output—separate topic from env vars, but both show up in tutorials).
+
 ## What is an environment variable?
 
-A **name=value** pair inherited by child processes. Operating systems copy the environment when a program starts; shells let you read and set values for the current session—and sometimes persist them.
+A **name=value** pair that the operating system passes into every **child process** when a program starts. Think of it as **context your programs inherit** without reading a file first: *where is home?*, *which language?*, *which API URL?*
+
+**Why it matters:**
+
+- **Scripts and apps** read env vars to configure behavior (`NODE_ENV=production`).
+- **The shell** reads **`PATH`** to know **which folders to search** when you type `node` instead of `C:\Program Files\nodejs\node.exe`.
+- **Security:** secrets are often env vars in development—never treat them as “private” in logs or screenshots.
+
+Operating systems copy the environment when a program starts; shells let you read and set values for the **current session**—and sometimes **persist** them (e.g. **Linux:** `~/.bashrc`; **Windows:** System Properties → Environment Variables, or **PowerShell** `$PROFILE`).
 
 Common examples:
 
@@ -19,7 +31,13 @@ Common examples:
 
 ## Inspecting variables
 
-### Bash / zsh
+| Goal | Bash / zsh | PowerShell |
+|------|------------|------------|
+| Show **all** variables | `printenv` or `env` | `Get-ChildItem Env:` |
+| Show **one** variable | `echo "$PATH"` or `printenv PATH` | `$env:PATH` |
+| Find vars matching text | Pipe `env` output to `grep` (see bash block) | Filter with `Where-Object` on `Name` / `Value` (see PowerShell block) |
+
+### Bash / zsh (examples)
 
 ```bash
 printenv              # all variables
@@ -28,12 +46,14 @@ echo "$PATH"
 env | grep NODE
 ```
 
-### PowerShell
+### PowerShell (same goals)
 
 ```powershell
-Get-ChildItem Env:
-$env:PATH
-$env:PATH -split ';'    # Windows: show entries as list
+Get-ChildItem Env:                    # list all; like printenv
+$env:PATH                            # one variable; note the $env: prefix
+$env:PATH -split ';'                 # Windows: each PATH entry on its own line
+Get-ChildItem Env:PATH               # object with name + value
+Get-ChildItem Env: | Where-Object Name -like '*NODE*'   # filter (like env | grep NODE)
 ```
 
 ### Windows CMD (legacy)
@@ -47,25 +67,33 @@ echo %PATH%
 
 ## What `PATH` is
 
-`PATH` is a **search path**: a **separator-delimited list of directories** the OS searches (in order) when you type a command name without a full path.
+`PATH` is a **search path**: one long string containing **directories**, in order, separated by a character:
 
-- **Linux/macOS:** separator `:` (colon), e.g. `/usr/local/bin:/usr/bin:...`
-- **Windows:** separator `;` (semicolon), e.g. `C:\Windows\System32;C:\Program Files\nodejs`
+- **Linux/macOS/Git Bash:** **`:`** (colon), e.g. `/usr/local/bin:/usr/bin:/bin`
+- **Windows:** **`;`** (semicolon), e.g. `C:\Windows\System32;C:\Program Files\nodejs`
 
-**First match wins.** If two `node.exe` exist on `PATH`, the earlier directory is used.
+When you type `node` (no path), the OS **does not** search the whole disk—it walks **`PATH` left to right** and runs the **first** matching executable it finds.
+
+**Why use PATH instead of full paths every time?**
+
+- You can run `git`, `python`, `node` from any directory.
+- Installers and version managers **prepend** a folder (e.g. `fnm` shim) so the **right** version wins.
+
+**First match wins.** If two `node` binaries exist on `PATH`, the **earlier** directory wins—classic cause of “wrong Node version.”
 
 ---
 
 ## How executables are found
 
-1. If you run `C:\Program Files\nodejs\node.exe`, no search is needed.
-2. If you run `node`, the shell asks the OS: **walk PATH left-to-right** and test `node` / `node.exe` depending on platform rules (Windows PATHEXT such as `.EXE`, `.CMD`, `.BAT`, `.PS1` for PowerShell scripts in some contexts).
+1. If you run **`C:\Program Files\nodejs\node.exe`** (full path), **no PATH search**—Windows runs that file directly.
+2. If you run **`node`**, the shell resolves it via **`PATH`** (and on Windows, **PATHEXT** lists valid extensions like `.EXE`, `.CMD`, `.BAT`).
 
-Use:
-
-- `which node` (many Unix shells)
-- `command -v node` (POSIX; tells you what shell would run)
-- PowerShell: `Get-Command node`
+| Shell | Command | What it tells you |
+|--------|---------|-------------------|
+| Bash | `command -v node` | Path or shell builtin—**preferred** on Unix |
+| Bash | `which node` | Common but not always installed |
+| PowerShell | `Get-Command node` | Shows **CommandType**, **Source** path |
+| PowerShell | `where.exe node` | Windows `where` (if multiple matches) |
 
 ---
 

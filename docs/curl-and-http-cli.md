@@ -2,6 +2,8 @@
 
 `curl` transfers data with URLs. It is the **de facto** way to script HTTP in docs and CI. Learn flags once; reuse forever.
 
+**Streams reminder:** **stdout** is “normal output” (here: the response body); **stderr** is “extra messages” (here: progress, sometimes TLS debug). See [stdin, stdout, stderr](stdin-stdout-stderr-and-redirection.md) if those terms are new.
+
 ---
 
 ## Basic usage
@@ -10,7 +12,9 @@
 curl https://api.example.com/health
 ```
 
-Default: **GET**, write response body to **stdout**, progress meter to **stderr**.
+By default, **`curl`** prints the **response body** to **stdout** (so you can pipe it to `jq` or save with `>`). Progress and some diagnostics go to **stderr**, which is why tutorials use **`curl -s`** (“silent”)—it quiets stderr so your terminal stays clean when piping.
+
+**Why care?** If you run `curl … > out.json` and see errors on screen but a clean file, that is **stderr** still attached to the terminal while **stdout** went to the file.
 
 ---
 
@@ -88,16 +92,34 @@ curl --connect-timeout 5 --max-time 30 --retry 2 https://example.com
 
 ---
 
-## PowerShell alternatives
+## PowerShell alternatives (bash `curl` vs native cmdlets)
 
-- **`Invoke-WebRequest`** (`iwr`) — rich object output.
-- **`Invoke-RestMethod`** — parses JSON/XML when appropriate.
-
-Example:
+PowerShell can call **`curl.exe`** explicitly (the real curl binary on Windows) so behavior matches bash:
 
 ```powershell
+curl.exe -sS https://api.example.com/health          # same idea as bash curl -sS
+```
+
+(`curl` alone in older PowerShell might alias to `Invoke-WebRequest`—use **`curl.exe`** when you want the same flags as Linux tutorials.)
+
+Native cmdlets (**different** model—they return **.NET objects**, not raw bytes by default):
+
+| Bash / `curl.exe` mental model | PowerShell cmdlet | Notes |
+|--------------------------------|-------------------|--------|
+| GET URL, body as text | `Invoke-WebRequest -Uri '...' -UseBasicParsing` | Access `.Content` for body |
+| GET URL, parse JSON to objects | `Invoke-RestMethod -Uri '...' -Method Get` | **Automatic JSON parsing** |
+
+Examples:
+
+```powershell
+# Rich response: status, headers, content
+Invoke-WebRequest -Uri "https://api.example.com/health" -UseBasicParsing
+
+# When the API returns JSON, this parses to PSCustomObject(s)
 Invoke-RestMethod -Uri "https://api.example.com/health" -Method Get
 ```
+
+**When to use which:** Prefer **`curl.exe`** when following **bash** docs or piping to **`jq`**. Prefer **`Invoke-RestMethod`** when you want **PowerShell objects** without parsing JSON yourself.
 
 ---
 

@@ -4,6 +4,8 @@ When people say **“agent workflow”** in a coding context, they often mean **
 
 It is not about the agent’s prose—it is about the **CLI vocabulary** agents reuse across repos.
 
+**Beginner foundation:** When a log says “writing to stdout” or you see `2>&1`, read [stdin, stdout, stderr, and redirection](stdin-stdout-stderr-and-redirection.md) (**bash and PowerShell** examples).
+
 ---
 
 ## Phase map (typical order)

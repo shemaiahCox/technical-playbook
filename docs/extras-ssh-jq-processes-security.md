@@ -95,7 +95,15 @@ Install: `apt install jq`, `brew install jq`, Windows `winget install jqlang.jq`
 
 ## Disk and space
 
-### Unix
+Same goals on Linux servers vs Windows workstation—different commands.
+
+| Goal | Bash / Linux / macOS / Git Bash | PowerShell (Windows) |
+|------|----------------------------------|-------------------------|
+| Disk usage per filesystem | `df -h` | `Get-PSDrive C` (or `Get-Volume`) |
+| Folder size in current dir | `du -sh *` | Nested sizes: `Get-ChildItem` + measure (slow) or Sysinternals `du` if installed |
+| One-level summary under `~` | `du -h -d1 ~` | Similar idea with targeted `Get-ChildItem` paths—avoid full-disk recurse in PS (slow) |
+
+### Bash / Unix
 
 ```bash
 df -h              # filesystem usage
@@ -103,11 +111,13 @@ du -sh *           # directory sizes in cwd
 du -h -d1 ~        # one level deep summary
 ```
 
-### Windows (PowerShell)
+### PowerShell (Windows)
 
 ```powershell
-Get-PSDrive C
-Get-ChildItem -Recurse | Measure-Object -Property Length -Sum   # slow; use judiciously
+Get-PSDrive C                              # free space on C:
+# Avoid naïve full-disk recurse; target a folder if needed:
+Get-ChildItem .\node_modules -ErrorAction SilentlyContinue |
+  Measure-Object -Property Length -Sum
 ```
 
 ---

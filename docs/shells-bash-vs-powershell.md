@@ -1,8 +1,10 @@
 # Shells: Bash vs PowerShell
 
+**Beginner deep-dive:** If terms like **stdout** or **stderr** are new, read [stdin, stdout, stderr, and redirection](stdin-stdout-stderr-and-redirection.md) first—it explains *what* those streams are, *why* programs use them, and gives **bash and PowerShell** examples (pipes, `>`, `2>`).
+
 ## What is a shell?
 
-A **shell** reads your typed commands, expands variables, finds programs, runs them, and wires **stdin / stdout / stderr**. Your **terminal** (Windows Terminal, iTerm, etc.) is only the UI; the shell is the interpreter.
+A **shell** reads your typed commands, expands variables, finds programs, runs them, and wires **stdin** (standard input), **stdout** (standard output), and **stderr** (standard error). In short: **text flows in**, the program runs, **normal results print on stdout**, and **problems/warnings print on stderr** so you can separate “clean output” from “errors.” Your **terminal** (Windows Terminal, iTerm, etc.) is only the UI that displays those streams; the **shell** is the interpreter that parses what you type.
 
 | Shell | Typical OS | Script extension | Notes |
 |--------|------------|------------------|-------|
@@ -60,6 +62,20 @@ which node           # where is node on PATH?
 command -v node      # preferred POSIX way to find a command
 ```
 
+### Same tasks in PowerShell (Windows-native shell)
+
+| Task | Bash (macOS/Linux/Git Bash) | PowerShell |
+|------|------------------------------|------------|
+| Where am I? | `pwd` | `Get-Location` or `pwd` (alias) |
+| List files | `ls -la` | `Get-ChildItem` or `dir` / `ls` (aliases) |
+| Change directory | `cd ~`, `cd ..` | `Set-Location ~`, `Set-Location ..` |
+| Copy tree | `cp -r src dst` | `Copy-Item -Recurse src dst` |
+| Move/rename | `mv a b` | `Move-Item a b` |
+| Delete tree | `rm -rf dir` | `Remove-Item -Recurse -Force dir` |
+| Find `node` on PATH | `command -v node` | `Get-Command node` |
+
+Use this table when instructions only show one shell: **translate** the intent (list directory, copy recursive, etc.), not the spelling.
+
 ### Exit codes
 
 - `0` = success; non-zero = failure (convention).
@@ -69,7 +85,11 @@ command -v node      # preferred POSIX way to find a command
 
 ## PowerShell essentials
 
-### Profiles
+The block below is the **PowerShell** way to do what the bash section does above. On Windows you can also run **bash** via **Git Bash** or **WSL**—many tutorials assume bash; use the translation table when you are in PowerShell only.
+
+### Profiles (PowerShell has no exact `.bashrc` twin)
+
+PowerShell runs **profile scripts** on startup (paths differ for Current User vs All Users). **Bash equivalent:** editing `~/.bashrc` or `~/.zshrc`.
 
 Check profile path:
 
@@ -84,16 +104,19 @@ notepad $PROFILE
 . $PROFILE
 ```
 
+**Bash equivalent:** `nano ~/.bashrc` then `source ~/.bashrc`.
+
 ### Paths and navigation
 
 ```powershell
-Get-Location       # pwd equivalent
-Set-Location ~     # home
-Set-Location -     # previous (if supported; often pushd/popd pattern)
-Get-ChildItem      # ls
-Copy-Item -Recurse
-Remove-Item -Recurse -Force  # destructive
-Get-Command node   # where command resolves
+Get-Location       # bash: pwd
+Set-Location ~     # bash: cd ~
+Set-Location ..    # bash: cd ..
+# "Previous directory" in bash is often `cd -`; in PS use: Set-Location (Get-Location -Stack)[0] after pushd, or simply cd again to the path you need
+Get-ChildItem      # bash: ls
+Copy-Item -Recurse -Path src -Destination dst   # bash: cp -r src dst
+Remove-Item -Recurse -Force path   # bash: rm -rf path (destructive)
+Get-Command node   # bash: command -v node
 ```
 
 ### Quoting (PowerShell)
@@ -124,14 +147,44 @@ Policies are a safety feature; signing scripts or scoped policies are better lon
 
 ## Pipelines and redirection (both worlds)
 
+**Full tutorial with beginner explanations:** [stdin, stdout, stderr, and redirection](stdin-stdout-stderr-and-redirection.md).
+
+**Summary:** **stdout** is “normal program output”; **stderr** is “errors/diagnostics.” **Pipes** send one command’s **stdout** to the next command’s **stdin**. **Redirection** sends stdout or stderr to a file or discards it.
+
 | Concept | Bash | PowerShell |
 |---------|------|------------|
-| Pipe stdout | `cmd1 \| cmd2` | `cmd1 \| cmd2` |
-| Redirect stdout to file | `>` overwrite, `>>` append | `>` `>>` similar |
-| stderr | `2>` | `2>` or error streams (more nuanced) |
-| Combine streams | `2>&1` | `2>&1`works; prefer `*` stream cmdlets when needed |
+| Pipe (text stream) | `cmd1 \| cmd2` | `cmd1 \| cmd2` (cmdlets may pass **objects**) |
+| Redirect stdout to file (overwrite / append) | `>` / `>>` | `>` / `>>` for **native** `.exe` tools; cmdlets often use `Out-File` |
+| Redirect stderr | `2> file`, merge `2>&1` | `2>` for native exes; cmdlet errors use `-ErrorAction` / `try` / `*>` in PS 7+ |
+| Send stdout and stderr to one file | `2>&1 \| tee out.log` or `&> all.log` (bash) | Combine pipelines as needed; see PS docs |
 
-PowerShell often emits **.NET objects**, not raw text—`Format-Table`, `Select-Object`, `Where-Object` are common.
+### Minimal examples (same *idea*, two shells)
+
+**Save a command’s normal output to a file**
+
+```bash
+# bash
+npm run build > build.log 2>&1    # stdout+stderr in one log
+```
+
+```powershell
+# PowerShell — native npm.cmd
+npm run build *> build.log        # PS 7+: all streams to file (simple case)
+```
+
+**Chain: “count lines in a file”**
+
+```bash
+wc -l < myfile.txt
+# or
+cat myfile.txt | wc -l
+```
+
+```powershell
+(Get-Content myfile.txt | Measure-Object -Line).Lines
+```
+
+PowerShell often emits **.NET objects**, not only raw text—`Format-Table`, `Select-Object`, `Where-Object` are common. **External tools** (`curl.exe`, `git`, `node`) behave closer to bash text pipes.
 
 ---
 
